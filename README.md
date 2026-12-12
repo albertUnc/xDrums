@@ -6,7 +6,7 @@ Practice player for drummers, as an installable web app (PWA). Static site, no b
 
 - **Three tracks per song**: click, drumless song, drums only. Each one can be switched on/off and leveled live while playing (the same idea as the desktop DrumBeats app).
 - Tracks stay in sync (drift is corrected continuously). Seek bar, typed position (`1:55`), A-B loop, speed 25-200% with pitch kept, optional count-in.
-- **Metronome** with any time signature (1-32 over 1/2/4/8/16/32), per-beat accents, subdivisions, tap tempo. The count-in uses it.
+- **Metronome** with tempo in clicks per minute, 1-32 beats per bar, per-beat accents, subdivisions, tap tempo. The count-in uses it.
 - **Library + playlists**, queue with auto-advance, media-key and lock-screen controls.
 - **Accounts + cloud sync** (Supabase): sign in on any device, songs and playlists follow you. Every account is private; there is no sharing between accounts.
 - **Spotify** (Premium): browse your playlists, play them in the browser or on another Spotify device, and layer a library song's click/drums on top of a Spotify track.

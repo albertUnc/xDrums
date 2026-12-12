@@ -1,14 +1,12 @@
-// Metronome with any time signature. A look-ahead scheduler places clicks on the audio
-// clock, so timing stays steady even when the UI thread is busy.
-// bpm always counts quarter notes. The bottom number of the signature sets the click unit:
-// 4/4 at 100 clicks 100 times a minute, 8/8 at 100 clicks 200 times (eighth notes).
+// Metronome with a tempo (clicks per minute) and a number of beats per bar. A look-ahead
+// scheduler places clicks on the audio clock, so timing stays steady even when the UI
+// thread is busy. Subdivisions add extra, quieter clicks between the beats.
 const LOOKAHEAD = 0.12; // seconds scheduled in advance
 const INTERVAL = 25; // ms between scheduler runs
 
-export function defaultAccents(beats, unit) {
+export function defaultAccents(beats) {
   const accents = Array(beats).fill(1);
-  const group = unit === 8 && beats % 3 === 0 ? 3 : beats;
-  for (let i = 0; i < beats; i += group) accents[i] = 2;
+  accents[0] = 2;
   return accents;
 }
 
@@ -18,10 +16,9 @@ export class Metronome {
     this.out = out;
     this.bpm = 100;
     this.beats = 4;
-    this.unit = 4;
     this.sub = 1;
     this.volume = 0.8;
-    this.accents = defaultAccents(4, 4); // 0 silent, 1 normal, 2 accent
+    this.accents = defaultAccents(4); // 0 silent, 1 normal, 2 accent
     this.running = false;
     this.onBeat = null;
     this.onRunChange = null; // called with true/false when clicking starts or ends
@@ -29,10 +26,9 @@ export class Metronome {
     this.taps = [];
   }
 
-  setSignature(beats, unit) {
+  setBeats(beats) {
     this.beats = beats;
-    this.unit = unit;
-    this.accents = defaultAccents(beats, unit);
+    this.accents = defaultAccents(beats);
   }
 
   setBpm(bpm) {
@@ -104,9 +100,9 @@ export class Metronome {
     }
   }
 
-  // Seconds between clicks: one quarter note is 60/bpm, the unit note is 4/unit of that.
+  // Seconds between clicks: one beat is 60/bpm, split evenly by the subdivision.
   tickLength() {
-    return ((60 / this.bpm) * (4 / this.unit)) / this.sub;
+    return 60 / this.bpm / this.sub;
   }
 
   click(time, level) {

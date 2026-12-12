@@ -1,8 +1,7 @@
-// Metronome tab: tempo, any time signature, per-beat accents, subdivisions, tap tempo.
+// Metronome tab: tempo, beats per bar, per-beat accents, subdivisions, tap tempo.
 import { metro } from '../state.js';
 import { icons } from '../ui.js';
 
-const UNITS = [1, 2, 4, 8, 16, 32];
 const LEVEL_LABEL = ['off', 'beat', 'accent'];
 
 export function render(el) {
@@ -10,7 +9,7 @@ export function render(el) {
     <section class="metro">
       <div class="bpm-box">
         <button class="icon-btn" id="m-minus" aria-label="Slower">−</button>
-        <div class="bpm"><input id="m-bpm" type="number" min="20" max="400" inputmode="numeric"><small>BPM (quarter notes)</small></div>
+        <div class="bpm"><input id="m-bpm" type="number" min="20" max="400" inputmode="numeric"><small>clicks per minute</small></div>
         <button class="icon-btn" id="m-plus" aria-label="Faster">+</button>
       </div>
       <input id="m-slider" type="range" min="20" max="300">
@@ -22,21 +21,19 @@ export function render(el) {
       </div>
       <div class="panel">
         <div class="row">
-          <label>Time signature</label>
+          <label for="m-num">Beats per bar</label>
           <input id="m-num" class="num" type="number" min="1" max="32" inputmode="numeric">
-          <span class="unit">/</span>
-          <select id="m-den">${UNITS.map((u) => `<option value="${u}">${u}</option>`).join('')}</select>
         </div>
         <div class="row">
           <label>Subdivision</label>
           <select id="m-sub">
             <option value="1">None (beats only)</option>
-            <option value="2">Eighths (×2)</option>
-            <option value="3">Triplets (×3)</option>
-            <option value="4">Sixteenths (×4)</option>
+            <option value="2">2 per beat</option>
+            <option value="3">3 per beat</option>
+            <option value="4">4 per beat</option>
           </select>
         </div>
-        <p class="hint">Tap a beat to cycle: accent → beat → off. The bottom number sets the click: 4/4 clicks on every quarter note, 8/8 on every eighth note (twice as fast at the same BPM). The count-in uses the same tempo and signature.</p>
+        <p class="hint">Tap a beat to cycle: accent → beat → off. BPM is the number of beats per minute. Subdivisions add quieter clicks between beats. The count-in uses the same tempo and beats.</p>
       </div>
     </section>`;
 
@@ -51,7 +48,6 @@ export function render(el) {
     $('#m-bpm').value = metro.bpm;
     $('#m-slider').value = Math.min(300, metro.bpm);
     $('#m-num').value = metro.beats;
-    $('#m-den').value = metro.unit;
     $('#m-sub').value = metro.sub;
     $('#m-vol').value = Math.round(metro.volume * 100);
     $('#m-play').innerHTML = metro.running ? icons.pause : icons.play;
@@ -80,11 +76,7 @@ export function render(el) {
   $('#m-vol').addEventListener('input', (e) => (metro.volume = e.target.value / 100));
   $('#m-num').addEventListener('change', (e) => {
     const n = Math.max(1, Math.min(32, parseInt(e.target.value, 10) || metro.beats));
-    metro.setSignature(n, metro.unit);
-    sync();
-  });
-  $('#m-den').addEventListener('change', (e) => {
-    metro.setSignature(metro.beats, parseInt(e.target.value, 10));
+    metro.setBeats(n);
     sync();
   });
   $('#m-sub').addEventListener('change', (e) => (metro.sub = parseInt(e.target.value, 10)));

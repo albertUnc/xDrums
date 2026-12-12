@@ -76,7 +76,7 @@ export function render(el) {
     $('#p-play').disabled = !engine.hasAudio;
     $('#p-prev').disabled = player.index <= 0;
     $('#p-next').disabled = player.index < 0 || player.index >= player.queue.length - 1;
-    $('#p-ci-hint').textContent = "uses the metronome tab's tempo and signature";
+    $('#p-ci-hint').textContent = "uses the metronome tab's tempo and beats";
   };
   const syncPlay = () => ($('#p-play').innerHTML = engine.playing ? icons.pause : icons.play);
   const syncMix = () => {
