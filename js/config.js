@@ -7,5 +7,5 @@ export const supabaseConfig = {
 };
 
 export const spotifyConfig = {
-  clientId: '',
+  clientId: 'a3040da1877049f0b7626c2b4d71443a',
 };
