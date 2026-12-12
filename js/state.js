@@ -6,6 +6,7 @@ import { toast } from './ui.js';
 
 export const engine = new Engine();
 export const metro = new Metronome(engine.ctx, engine.master);
+metro.onRunChange = (running) => engine.holdOutput(running);
 export const bus = new EventTarget();
 export const emit = (name, detail) => bus.dispatchEvent(new CustomEvent(name, { detail }));
 export const on = (name, fn) => {

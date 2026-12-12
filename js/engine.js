@@ -16,6 +16,7 @@ export class Engine extends EventTarget {
     this.bridgeEl.srcObject = this.stream.stream;
     this.bridgeEl.setAttribute('playsinline', '');
     this.bridge = false;
+    this.held = false; // true while something other than the tracks (the metronome) needs the output
     this.tracks = {};
     for (const kind of KINDS) {
       const el = new Audio();
@@ -41,6 +42,16 @@ export class Engine extends EventTarget {
     this.master.connect(on ? this.stream : this.ctx.destination);
     if (!on) this.bridgeEl.pause();
     else if (this.playing) this.bridgeEl.play().catch(() => {});
+  }
+
+  ensureOutput() {
+    if (this.bridge) this.bridgeEl.play().catch(() => this.setBridge(false));
+  }
+
+  holdOutput(on) {
+    this.held = on;
+    if (on) this.ensureOutput();
+    else if (!this.playing) this.bridgeEl.pause();
   }
 
   get masterKind() {
@@ -111,7 +122,7 @@ export class Engine extends EventTarget {
   pause() {
     this.playing = false;
     for (const kind of KINDS) this.tracks[kind].el.pause();
-    this.bridgeEl.pause();
+    if (!this.held) this.bridgeEl.pause();
     this.emit('state');
   }
 

@@ -23,6 +23,7 @@ export class Metronome {
     this.accents = defaultAccents(4, 4); // 0 silent, 1 normal, 2 accent
     this.running = false;
     this.onBeat = null;
+    this.onRunChange = null; // called with true/false when clicking starts or ends
     this.queue = [];
     this.taps = [];
   }
@@ -46,6 +47,7 @@ export class Metronome {
     this.stop();
     this.ctx.resume();
     this.running = true;
+    if (this.onRunChange) this.onRunChange(true);
     this.beatIndex = 0;
     this.subIndex = 0;
     this.nextTime = this.ctx.currentTime + 0.06;
@@ -62,8 +64,10 @@ export class Metronome {
   stop() {
     clearInterval(this.timer);
     cancelAnimationFrame(this.raf);
+    const wasRunning = this.running;
     this.running = false;
     this.queue = [];
+    if (wasRunning && this.onRunChange) this.onRunChange(false);
     if (this.onBeat) this.onBeat(null);
     if (this.finish) {
       this.finish(false);
@@ -79,6 +83,7 @@ export class Metronome {
         setTimeout(() => {
           if (!this.running) return;
           this.running = false;
+          if (this.onRunChange) this.onRunChange(false);
           if (this.onBeat) this.onBeat(null);
           if (this.finish) this.finish(true);
           this.finish = null;
