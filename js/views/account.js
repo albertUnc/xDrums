@@ -11,7 +11,7 @@ export function render(el) {
         <section class="account">
           <div class="panel"><h2>Local mode</h2>
           <p>Cloud accounts are not set up for this copy of xDrums, so songs stay on this device only.
-          See the README to connect your own Firebase project.</p></div>
+          See the README to connect your own Supabase project.</p></div>
           ${settingsPanel()}
         </section>`;
       return wireSettings(el);
@@ -28,7 +28,6 @@ export function render(el) {
               <button class="btn primary" type="submit" data-mode="in">Sign in</button>
               <button class="btn" type="submit" data-mode="up">Create account</button>
             </div>
-            <button class="btn" type="button" id="a-google">Continue with Google</button>
             <button class="link" type="button" id="a-reset">Forgot password?</button>
           </form>
           ${settingsPanel()}
@@ -46,7 +45,6 @@ export function render(el) {
           toast(friendly(err), true);
         }
       });
-      el.querySelector('#a-google').addEventListener('click', () => cloud.signInGoogle().catch((err) => toast(friendly(err), true)));
       el.querySelector('#a-reset').addEventListener('click', async () => {
         const email = el.querySelector('#a-email').value.trim();
         if (!email) return toast('Type your email first', true);
@@ -110,10 +108,9 @@ function wireSettings(el) {
 }
 
 function friendly(err) {
-  const code = err && err.code ? err.code : '';
-  if (code.includes('wrong-password') || code.includes('invalid-credential') || code.includes('user-not-found')) return 'Wrong email or password';
-  if (code.includes('email-already-in-use')) return 'That email already has an account. Use Sign in.';
-  if (code.includes('weak-password')) return 'Password must be at least 6 characters';
-  if (code.includes('popup-closed')) return 'Sign-in window was closed';
-  return err.message || 'Something went wrong';
+  const msg = (err && err.message) || 'Something went wrong';
+  if (/invalid login/i.test(msg)) return 'Wrong email or password';
+  if (/already registered/i.test(msg)) return 'That email already has an account. Use Sign in.';
+  if (/password should be/i.test(msg)) return 'Password must be at least 6 characters';
+  return msg;
 }

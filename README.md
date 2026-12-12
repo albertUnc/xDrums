@@ -8,7 +8,7 @@ Practice player for drummers, as an installable web app (PWA). Static site, no b
 - Tracks stay in sync (drift is corrected continuously). Seek bar, typed position (`1:55`), A-B loop, speed 25-200% with pitch kept, optional count-in.
 - **Metronome** with any time signature (1-32 over 1/2/4/8/16/32), per-beat accents, subdivisions, tap tempo. The count-in uses it.
 - **Library + playlists**, queue with auto-advance, media-key and lock-screen controls.
-- **Accounts + cloud sync** (Firebase): sign in on any device, songs and playlists follow you. Every account is private; there is no sharing between accounts.
+- **Accounts + cloud sync** (Supabase): sign in on any device, songs and playlists follow you. Every account is private; there is no sharing between accounts.
 - **Spotify** (Premium): browse your playlists, play them in the browser or on another Spotify device, and layer a library song's click/drums on top of a Spotify track.
 - Works offline for songs already on the device. Installable on Android/iOS/desktop.
 - Keyboard: `Space` play/pause, `←/→` ±5 s, `1/2/3` toggle click/song/drums, `L` loop, `[` `]` set A/B, `N`/`P` next/previous.
@@ -23,16 +23,13 @@ python3 -m http.server 8000
 
 Open http://localhost:8000. (Opening `index.html` as a file does not work: ES modules need http.)
 
-## Set up Firebase (accounts + sync)
+## Set up Supabase (accounts + sync)
 
-1. Create a new Firebase project (use a separate one, not another app's project).
-2. Authentication → Sign-in method → enable **Email/Password** and **Google**. Add `albertunc.github.io` and `localhost` under Authorized domains.
-3. Firestore Database → create → paste `firestore.rules`.
-4. Storage → get started → paste `storage.rules`. (Firebase currently requires the Blaze plan for Storage; the free quota is enough for personal use. Set a budget alert.)
-5. Project settings → Your apps → add a Web app → copy the config into `js/config.js` (`firebaseConfig`). These values are public, not secrets.
-6. Allow the site to download its own files: install `gsutil`/`gcloud` and run
-   `gsutil cors set cors.json gs://<your-storage-bucket>`
-   (edit the origins in `cors.json` first).
+1. Create a free project at https://supabase.com (no card needed).
+2. SQL Editor: paste and run `supabase.sql`. It creates the tables, a private `songs` bucket and the rules that let each user touch only their own rows and files.
+3. Authentication → URL Configuration: set the Site URL to the address of the app.
+4. Project URL and publishable key (Connect button) go into `js/config.js` (`supabaseConfig`). Both are public values, safe to commit.
+5. Free plan limits: 1 GB file storage in total, 50 MB per file, project pauses after a week of no use.
 
 ## Set up Spotify
 

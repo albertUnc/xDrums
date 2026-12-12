@@ -1,111 +1,134 @@
-// Firebase wrapper (Auth, Firestore, Storage), loaded lazily from the CDN so the app
-// still works with no build step. Everything is scoped to users/{uid}/...
-import { firebaseConfig } from './config.js';
+// Supabase wrapper (Auth, Postgres, Storage), loaded lazily from the CDN so the app
+// still works with no build step. Every row and file is scoped to the signed-in user.
+import { supabaseConfig } from './config.js';
 
-const VERSION = '10.14.1';
-const CDN = `https://www.gstatic.com/firebasejs/${VERSION}/`;
-let fb = null;
+const SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
+const BUCKET = 'songs';
+let client = null;
 
-export const cloudConfigured = () => Boolean(firebaseConfig.apiKey);
+export const cloudConfigured = () => Boolean(supabaseConfig.url && supabaseConfig.anonKey);
 
 export async function initCloud() {
   if (!cloudConfigured()) return null;
-  if (fb) return fb;
-  const [app, auth, fs, storage] = await Promise.all([
-    import(CDN + 'firebase-app.js'),
-    import(CDN + 'firebase-auth.js'),
-    import(CDN + 'firebase-firestore.js'),
-    import(CDN + 'firebase-storage.js'),
-  ]);
-  const a = app.initializeApp(firebaseConfig);
-  fb = { auth: auth.getAuth(a), A: auth, fs, F: fs.getFirestore(a), S: storage, store: storage.getStorage(a) };
-  return fb;
+  if (client) return client;
+  const { createClient } = await import(SDK);
+  client = createClient(supabaseConfig.url, supabaseConfig.anonKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  });
+  return client;
 }
 
+const toUser = (session) =>
+  session && session.user
+    ? { uid: session.user.id, email: session.user.email, name: (session.user.user_metadata || {}).full_name || null }
+    : null;
+
 export async function onUser(cb) {
-  const c = await initCloud();
-  if (!c) return cb(null);
-  c.A.onAuthStateChanged(c.auth, (u) => cb(u ? { uid: u.uid, email: u.email, name: u.displayName } : null));
+  const sb = await initCloud();
+  if (!sb) return cb(null);
+  let last = null;
+  const notify = (session) => {
+    const user = toUser(session);
+    const id = user ? user.uid : null;
+    if (id === last) return;
+    last = id;
+    cb(user);
+  };
+  const { data } = await sb.auth.getSession();
+  notify(data.session);
+  sb.auth.onAuthStateChange((_event, session) => notify(session));
+}
+
+function check({ error }) {
+  if (error) throw error;
 }
 
 export async function signInEmail(email, password) {
-  const c = await initCloud();
-  await c.A.signInWithEmailAndPassword(c.auth, email, password);
+  const sb = await initCloud();
+  check(await sb.auth.signInWithPassword({ email, password }));
 }
 
 export async function signUpEmail(email, password) {
-  const c = await initCloud();
-  await c.A.createUserWithEmailAndPassword(c.auth, email, password);
-}
-
-export async function signInGoogle() {
-  const c = await initCloud();
-  await c.A.signInWithPopup(c.auth, new c.A.GoogleAuthProvider());
+  const sb = await initCloud();
+  const res = await sb.auth.signUp({ email, password });
+  check(res);
+  if (!res.data.session) throw new Error('Check your email and confirm the address, then sign in.');
 }
 
 export async function resetPassword(email) {
-  const c = await initCloud();
-  await c.A.sendPasswordResetEmail(c.auth, email);
+  const sb = await initCloud();
+  check(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }));
 }
 
 export async function signOutUser() {
-  const c = await initCloud();
-  await c.A.signOut(c.auth);
+  const sb = await initCloud();
+  check(await sb.auth.signOut());
 }
 
-const songsCol = (c, uid) => c.fs.collection(c.F, 'users', uid, 'songs');
-const playlistsDoc = (c, uid) => c.fs.doc(c.F, 'users', uid, 'data', 'playlists');
-const trackPath = (uid, songId, kind) => `users/${uid}/songs/${songId}/${kind}`;
+const path = (uid, songId, kind) => `${uid}/${songId}/${kind}`;
 
 export async function listSongs(uid) {
-  const c = await initCloud();
-  const snap = await c.fs.getDocs(songsCol(c, uid));
-  return snap.docs.map((d) => d.data());
+  const sb = await initCloud();
+  const res = await sb.from('songs').select('meta').eq('user_id', uid);
+  check(res);
+  return res.data.map((row) => row.meta);
 }
 
 export async function putSong(uid, meta) {
-  const c = await initCloud();
-  await c.fs.setDoc(c.fs.doc(c.F, 'users', uid, 'songs', meta.id), meta);
+  const sb = await initCloud();
+  check(await sb.from('songs').upsert({ id: meta.id, user_id: uid, meta }));
 }
 
+// Uses a raw request instead of the SDK so the browser can report upload progress.
 export async function uploadTrack(uid, songId, kind, blob, onProgress) {
-  const c = await initCloud();
-  const ref = c.S.ref(c.store, trackPath(uid, songId, kind));
+  const sb = await initCloud();
+  const { data } = await sb.auth.getSession();
+  if (!data.session) throw new Error('Not signed in');
   await new Promise((resolve, reject) => {
-    const task = c.S.uploadBytesResumable(ref, blob, { contentType: blob.type || 'audio/mpeg' });
-    task.on(
-      'state_changed',
-      (s) => onProgress && onProgress(s.bytesTransferred / s.totalBytes),
-      reject,
-      resolve,
-    );
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${supabaseConfig.url}/storage/v1/object/${BUCKET}/${path(uid, songId, kind)}`);
+    xhr.setRequestHeader('Authorization', `Bearer ${data.session.access_token}`);
+    xhr.setRequestHeader('apikey', supabaseConfig.anonKey);
+    xhr.setRequestHeader('x-upsert', 'true');
+    xhr.setRequestHeader('Content-Type', blob.type || 'audio/mpeg');
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress && onProgress(e.loaded / e.total);
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) return resolve();
+      let message = `Upload failed (${xhr.status})`;
+      try {
+        message = JSON.parse(xhr.responseText).message || message;
+      } catch (e) {
+        /* keep the status message */
+      }
+      reject(new Error(message));
+    };
+    xhr.onerror = () => reject(new Error('Upload failed (network)'));
+    xhr.send(blob);
   });
 }
 
 export async function downloadTrack(uid, songId, kind) {
-  const c = await initCloud();
-  return c.S.getBlob(c.S.ref(c.store, trackPath(uid, songId, kind)));
+  const sb = await initCloud();
+  const res = await sb.storage.from(BUCKET).download(path(uid, songId, kind));
+  check(res);
+  return res.data;
 }
 
 export async function deleteSong(uid, song) {
-  const c = await initCloud();
-  for (const kind of Object.keys(song.tracks || {})) {
-    try {
-      await c.S.deleteObject(c.S.ref(c.store, trackPath(uid, song.id, kind)));
-    } catch (e) {
-      if (e.code !== 'storage/object-not-found') throw e;
-    }
-  }
-  await c.fs.deleteDoc(c.fs.doc(c.F, 'users', uid, 'songs', song.id));
+  const sb = await initCloud();
+  const files = Object.keys(song.tracks || {}).map((kind) => path(uid, song.id, kind));
+  if (files.length) check(await sb.storage.from(BUCKET).remove(files));
+  check(await sb.from('songs').delete().eq('id', song.id).eq('user_id', uid));
 }
 
 export async function getPlaylists(uid) {
-  const c = await initCloud();
-  const snap = await c.fs.getDoc(playlistsDoc(c, uid));
-  return snap.exists() ? snap.data() : null;
+  const sb = await initCloud();
+  const res = await sb.from('playlists').select('data').eq('user_id', uid).maybeSingle();
+  check(res);
+  return res.data ? res.data.data : null;
 }
 
 export async function setPlaylists(uid, data) {
-  const c = await initCloud();
-  await c.fs.setDoc(playlistsDoc(c, uid), data);
+  const sb = await initCloud();
+  check(await sb.from('playlists').upsert({ user_id: uid, data }));
 }
