@@ -10,7 +10,7 @@ export function render(el) {
     <section class="metro">
       <div class="bpm-box">
         <button class="icon-btn" id="m-minus" aria-label="Slower">−</button>
-        <div class="bpm"><input id="m-bpm" type="number" min="20" max="400" inputmode="numeric"><small>BPM (${'<span id="m-unit"></span>'} notes)</small></div>
+        <div class="bpm"><input id="m-bpm" type="number" min="20" max="400" inputmode="numeric"><small>BPM (quarter notes)</small></div>
         <button class="icon-btn" id="m-plus" aria-label="Faster">+</button>
       </div>
       <input id="m-slider" type="range" min="20" max="300">
@@ -36,7 +36,7 @@ export function render(el) {
             <option value="4">Sixteenths (×4)</option>
           </select>
         </div>
-        <p class="hint">Tap a beat to cycle: accent → beat → off. The same tempo and signature are used by the count-in.</p>
+        <p class="hint">Tap a beat to cycle: accent → beat → off. The bottom number sets the click: 4/4 clicks on every quarter note, 8/8 on every eighth note (twice as fast at the same BPM). The count-in uses the same tempo and signature.</p>
       </div>
     </section>`;
 
@@ -54,7 +54,6 @@ export function render(el) {
     $('#m-den').value = metro.unit;
     $('#m-sub').value = metro.sub;
     $('#m-vol').value = Math.round(metro.volume * 100);
-    $('#m-unit').textContent = `1/${metro.unit}`;
     $('#m-play').innerHTML = metro.running ? icons.pause : icons.play;
     drawBeats();
   };

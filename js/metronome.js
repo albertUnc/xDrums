@@ -1,6 +1,7 @@
 // Metronome with any time signature. A look-ahead scheduler places clicks on the audio
 // clock, so timing stays steady even when the UI thread is busy.
-// bpm counts the signature's unit note (6/8 at 120 = 120 eighth notes per minute).
+// bpm always counts quarter notes. The bottom number of the signature sets the click unit:
+// 4/4 at 100 clicks 100 times a minute, 8/8 at 100 clicks 200 times (eighth notes).
 const LOOKAHEAD = 0.12; // seconds scheduled in advance
 const INTERVAL = 25; // ms between scheduler runs
 
@@ -94,13 +95,18 @@ export class Metronome {
       if (level > 0) this.click(this.nextTime, level);
       this.queue.push({ time: this.nextTime, beat: this.beatIndex, sub: this.subIndex });
       this.ticksLeft -= 1;
-      this.nextTime += 60 / this.bpm / this.sub;
+      this.nextTime += this.tickLength();
       this.subIndex += 1;
       if (this.subIndex >= this.sub) {
         this.subIndex = 0;
         this.beatIndex = (this.beatIndex + 1) % this.beats;
       }
     }
+  }
+
+  // Seconds between clicks: one quarter note is 60/bpm, the unit note is 4/unit of that.
+  tickLength() {
+    return ((60 / this.bpm) * (4 / this.unit)) / this.sub;
   }
 
   click(time, level) {
