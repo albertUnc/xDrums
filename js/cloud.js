@@ -50,7 +50,7 @@ export async function signInEmail(email, password) {
 
 export async function signUpEmail(email, password) {
   const sb = await initCloud();
-  const res = await sb.auth.signUp({ email, password });
+  const res = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
   check(res);
   if (!res.data.session) throw new Error('Check your email and confirm the address, then sign in.');
 }
