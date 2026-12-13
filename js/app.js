@@ -6,6 +6,7 @@ import { app, engine, startPlayback, step } from './state.js';
 import { icons, toast } from './ui.js';
 import * as playerView from './views/player.js';
 import * as libraryView from './views/library.js';
+import * as generateView from './views/generate.js';
 import * as spotifyView from './views/spotify.js';
 import * as metronomeView from './views/metronome.js';
 import * as accountView from './views/account.js';
@@ -13,6 +14,7 @@ import * as accountView from './views/account.js';
 const TABS = [
   ['player', 'Player', icons.player, playerView],
   ['library', 'Library', icons.library, libraryView],
+  ['generate', 'Generate', icons.generate, generateView],
   ['metronome', 'Metronome', icons.metronome, metronomeView],
   ['spotify', 'Spotify', icons.spotify, spotifyView],
   ['account', 'Account', icons.account, accountView],
@@ -32,6 +34,7 @@ function route() {
   view.scrollTop = 0;
   cleanup = tab[3].render(view) || null;
   tabs.querySelectorAll('a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab[0]));
+  document.getElementById('app').classList.toggle('wide', tab[0] === 'generate');
 }
 
 function updateStatus() {

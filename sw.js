@@ -4,7 +4,9 @@ const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/config.js', 'js/db.js', 'js/cloud.js', 'js/library.js', 'js/engine.js',
   'js/metronome.js', 'js/spotify.js', 'js/state.js', 'js/ui.js',
-  'js/views/player.js', 'js/views/library.js', 'js/views/metronome.js', 'js/views/spotify.js', 'js/views/account.js',
+  'js/views/player.js', 'js/views/library.js', 'js/views/generate.js', 'js/views/metronome.js', 'js/views/spotify.js', 'js/views/account.js',
+  'js/gen/audio.js', 'js/gen/beatmap.js', 'js/gen/beats.js', 'js/gen/click.js', 'js/gen/editor.js', 'js/gen/export.js',
+  'js/gen/models.js', 'js/gen/player.js', 'js/gen/separate.js', 'js/gen/timeline.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 

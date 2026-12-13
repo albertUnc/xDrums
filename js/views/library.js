@@ -30,6 +30,7 @@ export function render(el) {
           ).join('')}
           <button class="btn primary" type="submit">Add to library</button>
         </form>
+        <p class="hint">Only have the normal song? <a class="link" href="#generate">Generate the three tracks</a> from it.</p>
       </details>
       <h2>Songs</h2>
       <div id="l-songs" class="list"></div>

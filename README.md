@@ -10,10 +10,29 @@ Practice player for drummers, as an installable web app (PWA). Static site, no b
 - **Library + playlists**, queue with auto-advance, media-key and lock-screen controls.
 - **Accounts + cloud sync** (Supabase): sign in on any device, songs and playlists follow you. Every account is private; there is no sharing between accounts.
 - **Spotify** (Premium): browse your playlists, play them in the browser or on another Spotify device, and layer a library song's click/drums on top of a Spotify track.
+- **Generate tab**: drop in one normal song and xDrums makes the three tracks itself, in the browser (see below).
 - Works offline for songs already on the device. Installable on Android/iOS/desktop.
 - Keyboard: `Space` play/pause, `←/→` ±5 s, `1/2/3` toggle click/song/drums, `L` loop, `[` `]` set A/B, `N`/`P` next/previous.
 
 Without any setup it runs in **local mode** (songs stored in the browser only).
+
+## Generate tracks from one song
+
+The Generate tab runs two AI models **on your device**; nothing is uploaded:
+
+1. **HTDemucs** splits the song into *drums* and *everything else* (the drumless track).
+2. **Beat This!** finds every beat and bar start. The beats are aligned to the drum hits, then turned into a click that follows the band's real tempo.
+
+Then a **beat editor** opens with the click, drumless and drums tracks stacked on one timeline (bars/time ruler, tempo curve, waveforms). Fix whatever the AI got wrong, then "Add to library". Like the click in a DAW (Cakewalk/Sonar style), it follows the tempo map: the first beat of each bar gets the strong sound, the others the weak one, optional subdivisions, bar:beat ruler, bar lengths changeable per bar.
+
+Editing: drag a beat, add/delete beats, mark bar starts, set beats per bar (this bar or to the end), double/halve the click (when the AI picked the wrong subdivision), steady tempo (songs recorded to a click), smooth jitter, align to drum hits, shift everything, re-detect from the full mix or the drums, undo/redo, per-lane mute/solo/volume. Keys: `Space`, `I` add beat, `D` bar start, `Delete`, `[` `]` select, arrows nudge, `1/2/3` mute lanes.
+
+Notes:
+
+- First use downloads about 267 MB of models from Hugging Face (SHA-256 checked, cached in the browser, so it happens once per device). The runtime comes from jsDelivr.
+- Use a browser with **WebGPU** (recent Chrome/Edge): about a few minutes per song. Without it the models run on the CPU, single-threaded because GitHub Pages cannot serve the headers multi-threading needs, which is very slow. Chrome on Linux may need `chrome://flags/#enable-unsafe-webgpu`.
+- Songs are saved as MP3 (192/128 kbps) or WAV. Cloud sync has a 50 MB per-file limit, so MP3 is the sensible choice.
+- Prog / odd meters / tempo changes are where the AI is least reliable. Check the click on the editor timeline and fix bars with "Beats per bar".
 
 ## Run locally
 

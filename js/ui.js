@@ -48,5 +48,6 @@ export const icons = {
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
   cloud: svg('<path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9.5 4.3 4.3 0 0 1 17 18z"/>'),
   download: svg('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'),
+  generate: svg('<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.9 2.1 2.1.9-2.1.9L19 21l-.9-2.1-2.1-.9 2.1-.9z"/>'),
   edit: svg('<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>'),
 };
